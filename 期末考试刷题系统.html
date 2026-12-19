@@ -838,6 +838,8 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
   const typePattern = '单项选择题|单项选择|单选题|单选|多项选择题|多项选择|多选题|多选|判断题|判断|填空题|填空|简答题|简答|问答题|论述题|综合题|大题|主观题';
   const typeMarker = new RegExp('^[\\[【（(]\\s*(' + typePattern + ')\\s*[\\]】）)]\\s*[:：]?\\s*');
   const sectionMarker = new RegExp('^(?:[一二三四五六七八九十百]+[、.．]\\s*)?(' + typePattern + ')(?:\\s*[（(].*[）)]|\\s*[:：])?\\s*$');
+  const plainTypeMarker = new RegExp('^(' + typePattern + ')\\s*[:：]\\s*');
+  const numberMarker = /^(?:第\s*)?(\d{1,5})\s*(?:[.．、)）]|题\s*[:：]?)\s*/;
   const answerMarker = /^(?:【\s*(?:正确答案|参考答案|答案要点|答案)\s*】|(?:正确答案|参考答案|答案要点|答案)\s*[:：])\s*(.*)$/;
   const analysisMarker = /^(?:【\s*(?:答案解析|解析|分析|说明)\s*】|(?:答案解析|解析|分析|说明|explanation)\s*[:：])\s*(.*)$/i;
   const textValue = value => value == null ? '' : String(value).trim();
@@ -920,11 +922,15 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
   function parseText(input){
     let text = textValue(input).replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'').replace(/\u3000/g,' ');
     const answerKeys = new Map();
-    const keyStart = text.search(/(?:^|\n)\s*(?:参考答案|标准答案|答案汇总|答案)\s*[:：]?\s*(?=\d+[.．、)）])/);
-    if(keyStart>=0){
-      const keyText = text.slice(keyStart).replace(/^\s*(?:参考答案|标准答案|答案汇总|答案)\s*[:：]?\s*/,'');
-      for(const match of keyText.matchAll(/(?:^|[\s，,；;])(\d+)\s*[.．、)）]\s*([A-Ha-h]+|正确|错误|对|错|√|×)(?=$|[\s，,；;])/g)) answerKeys.set(match[1],match[2]);
-      if(answerKeys.size) text = text.slice(0,keyStart);
+    const header = [...text.matchAll(/(?:^|\n)\s*(?:参考答案|标准答案|答案汇总|答案)\s*[:：]?\s*(?=\d+[.．、)）])/g)].pop();
+    if(header){
+      const keyText = text.slice(header.index+header[0].length);
+      const keyPattern = /(?:^|[\s，,；;])(\d+)\s*[.．、)）]\s*([A-Ha-h]+|正确|错误|对|错|√|×)(?=$|[\s，,；;])/g;
+      const keyMatches = [...keyText.matchAll(keyPattern)];
+      if(keyMatches.length && !/[^\s，,；;]/.test(keyText.replace(keyPattern,''))){
+        for(const match of keyMatches) answerKeys.set(match[1],match[2]);
+        text = text.slice(0,header.index);
+      }
     }
     text = text.replace(/([^\n])\s*(【\s*(?:正确答案|参考答案|答案要点|答案|答案解析|解析|分析)\s*】|(?:正确答案|参考答案|答案要点|答案|答案解析|解析|explanation)\s*[:：])/gi, '$1\n$2');
     text = text.replace(/([^\n])\s+((?:\d{1,5})[.．、)）]\s*(?=[^\d\s]))/g,'$1\n$2');
@@ -932,6 +938,20 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
     let current = null;
     let sectionType = '';
     let part = 'question';
+    const lines = text.split('\n');
+    function hasQuestionDetails(lineIndex){
+      const optionKeys = new Set();
+      for(let nextIndex=lineIndex+1;nextIndex<lines.length;nextIndex++){
+        const nextLine = lines[nextIndex].trim();
+        if(!nextLine || /^[-=]{3,}$/.test(nextLine)) continue;
+        if(numberMarker.test(nextLine) || sectionMarker.test(nextLine) || typeMarker.test(nextLine) || plainTypeMarker.test(nextLine)) return false;
+        if(answerMarker.test(nextLine)) return true;
+        if(analysisMarker.test(nextLine)) return false;
+        for(const option of nextLine.matchAll(/(?:^|\s)[（(]?([A-Ha-hＡ-Ｈ])(?:\s*[.．、:：]|[)）])\s*/g)) optionKeys.add(option[1].normalize('NFKC').toUpperCase());
+        if(optionKeys.has('A') && optionKeys.has('B')) return true;
+      }
+      return false;
+    }
     function finish(discardPreamble=false){
       if(!current) return;
       if(discardPreamble && !output.length && !current.type && !current.number && !current.options.length && !current.answer){ current=null; return; }
@@ -952,15 +972,21 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
       if(question) output.push(question);
       current = null;
     }
-    for(const rawLine of text.split('\n')){
-      let line = rawLine.trim();
+    for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
+      let line = lines[lineIndex].trim();
       if(!line || /^[-=]{3,}$/.test(line)) continue;
       const section = line.match(sectionMarker);
       if(section){ finish(true); sectionType=typeOf(section[1]); continue; }
-      const number = line.match(/^(?:第\s*)?(\d{1,5})\s*(?:[.．、)）]|题\s*[:：]?)\s*/);
-      if(number) line=line.slice(number[0].length);
-      const marker = line.match(typeMarker);
-      const plainType = marker ? null : line.match(new RegExp('^(' + typePattern + ')\\s*[:：]\\s*'));
+      const number = line.match(numberMarker);
+      const content = number ? line.slice(number[0].length) : line;
+      const marker = content.match(typeMarker);
+      const plainType = marker ? null : content.match(plainTypeMarker);
+      const subjective = current && (['short','essay'].includes(current.type) || (!current.type && !current.options.length));
+      if(subjective && (part==='answer' || part==='analysis') && number && !marker && !plainType && !/^第\s*\d+\s*题/.test(line) && !hasQuestionDetails(lineIndex)){
+        current[part]+=(current[part]?'\n':'')+line;
+        continue;
+      }
+      line=content;
       if(number || marker || plainType){
         finish(true);
         const explicit = marker || plainType;
