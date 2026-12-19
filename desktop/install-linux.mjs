@@ -4,7 +4,7 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 if (process.platform !== 'linux') {
-  throw new Error('Windows 请双击「安装桌面图标.cmd」。');
+  throw new Error('Windows 请双击「安装桌面图标windows版.cmd」。');
 }
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

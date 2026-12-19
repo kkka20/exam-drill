@@ -26,8 +26,8 @@
 
 ### 方式二：创建桌面图标（可选）
 
-- **Windows**：双击 `安装桌面图标.cmd`，桌面出现「刷题宝典」图标，之后双击图标启动。无需管理员权限。
-- **Linux**：在程序目录执行 `node desktop/install-linux.mjs --install`；图标变灰或带红叉时右键选择「允许启动」。
+- **Windows**：双击 `安装桌面图标windows版.cmd`，桌面出现「刷题宝典」图标，之后双击图标启动。无需管理员权限。
+- **Linux**：在程序目录执行 `bash 安装桌面图标linux版.sh`，自动检测 Node.js 并创建桌面图标。首次启动若图标变灰或带红叉，右键选择「允许启动 / 信任并启动」。
 
 移动文件夹后旧快捷方式会失效，删除旧图标并在新位置重新执行安装脚本即可。
 
@@ -82,7 +82,9 @@ C. Photoshop
 .
 ├── 期末考试刷题系统.html          # 构建产物：单文件版，双击即用
 ├── 使用说明.md                    # 面向使用者的详细说明
-├── 安装桌面图标.cmd               # Windows 一键创建桌面快捷方式
+├── 安装桌面图标windows版.cmd      # Windows 一键创建桌面快捷方式
+├── 安装桌面图标linux版.sh         # Linux 安装脚本（打开即见安装命令）
+├── 安装桌面图标linux版.md         # Linux 安装教程文档
 ├── desktop/
 │   ├── install-windows.ps1        # Windows 快捷方式脚本
 │   └── install-linux.mjs          # Linux .desktop 脚本
