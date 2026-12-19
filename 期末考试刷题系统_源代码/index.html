@@ -59,7 +59,6 @@
     <div class="quick-links">
       <button data-quick="file"><span class="art doc"><i></i><b data-icon="file"></b></span><span><strong>文件导入</strong><small>Word、PDF、Excel 等</small></span><span data-icon="right"></span></button>
       <button data-quick="paste"><span class="art text"><i></i><b data-icon="text"></b></span><span><strong>粘贴文本</strong><small>直接复制粘贴题目</small></span><span data-icon="right"></span></button>
-      <button data-quick="ocr"><span class="art photo"><i></i><b data-icon="image"></b></span><span><strong>图片识别</strong><small>从照片或截图提取文字</small></span><span data-icon="right"></span></button>
     </div>
     <footer data-icon="shield">题库和进度保存在本机浏览器，建议定期备份</footer>
   </main>
@@ -152,7 +151,6 @@
         <button class="tab active" data-tab="paste">粘贴文本</button>
         <button class="tab" data-tab="file">上传文件</button>
         <button class="tab" data-tab="wordpdf">Word / PDF</button>
-        <button class="tab" data-tab="ocr">图片识别</button>
         <button class="tab" data-tab="json">JSON / 示例</button>
       </div>
 
@@ -171,7 +169,7 @@
         <input type="file" class="file-input" id="file-input" multiple accept=".txt,.md,.json,.csv,.tsv,.xlsx,.xls,.docx,.pdf,.doc">
         <div id="file-names" style="margin-top:12px;font-size:13px;color:var(--muted)"></div>
         <button class="mini-btn" id="btn-folder" data-icon="folder">选择整个文件夹</button>
-        <p class="hint">支持批量导入。Word 正文解析无需联网；PDF、Excel 解析需联网加载组件。扫描件请转为图片识别。</p>
+        <p class="hint">支持批量导入。Word 正文解析无需联网；PDF、Excel 解析需联网加载组件。文档需包含可复制的文字，暂不支持照片和扫描件。</p>
         <input type="file" class="file-input" id="folder-input" webkitdirectory directory multiple>
       </div>
 
@@ -183,18 +181,6 @@
         <button class="drop-zone" id="drop-zone-doc" data-icon="file">选择 Word 或 PDF 文档<small>支持 .doc、.docx 和文字版 .pdf</small></button>
         <input type="file" class="file-input" id="doc-input" accept=".doc,.docx,.pdf">
         <div id="doc-status" style="margin-top:12px;font-size:13px;color:var(--muted)"></div>
-      </div>
-
-      <!-- 图片识别 OCR -->
-      <div class="tab-pane hidden" data-pane="ocr">
-        <div class="hint">
-          首次使用需联网下载中文识别包。识别后请核对手写内容、公式和答案。
-        </div>
-        <button class="drop-zone" id="drop-zone-ocr" data-icon="image">选择图片，或拖放到这里<small>支持按顺序识别多张图片</small></button>
-        <input type="file" class="file-input" id="ocr-input" accept="image/*" multiple>
-        <div id="ocr-preview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
-        <div id="ocr-status" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
-        <button class="mini-btn" id="btn-ocr-start" style="margin-top:12px">开始识别</button>
       </div>
 
       <!-- JSON / 示例 -->

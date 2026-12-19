@@ -62,8 +62,9 @@ h1 span{position:relative;isolation:isolate}h1 span:before{content:'';position:a
 #hero-demo{font-size:15px;color:var(--brand);font-weight:650}#hero-demo:hover{color:#0a4333}
 .dashboard,.lib-card,.quick-links button,.qcard,aside,.tlist,.empty-state{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .dashboard,.quick-links,.lib-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dashboard{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:26px 0;margin-top:22px}
-.tone-0,.text{--tone:#208764;--soft:#e2f6ea}.tone-1,.doc{--tone:#4179cb;--soft:#e9f1ff}.tone-2,.photo{--tone:#e08b21;--soft:#fff2db}.tone-3{--tone:#d26453;--soft:#ffebe6}
+.tone-0,.text{--tone:#208764;--soft:#e2f6ea}.tone-1,.doc{--tone:#4179cb;--soft:#e9f1ff}.tone-2{--tone:#e08b21;--soft:#fff2db}.tone-3{--tone:#d26453;--soft:#ffebe6}
 .dashboard-card{display:flex;align-items:center;gap:18px;padding-left:clamp(22px,3.7vw,58px);position:relative}
 .dashboard-card+.dashboard-card:before{content:'';position:absolute;left:0;top:10%;height:80%;border-left:1px solid var(--line)}
 .dashboard-card i,.cover{width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--tone);display:grid;place-items:center;flex:none}
@@ -81,7 +82,7 @@ h2{font-size:22px;letter-spacing:.3px}.home-head h2{margin-right:auto;display:fl
 .quick-links button>span:last-child{margin-left:auto;color:#879d91}
 .art{display:grid;place-items:center;width:58px;height:58px;border-radius:17px;background:var(--soft);flex:none}
 .art b,.art i{grid-area:1/1;border-radius:6px;width:29px;height:33px;transform:rotate(7deg) translate(2px,1px);display:grid;place-items:center;color:white;background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 70%,white),var(--tone));box-shadow:0 2px 5px #31563f14}
-.art i{background:var(--tone);opacity:.32;transform:rotate(-11deg) translate(-4px,-1px)}.art .ico{width:23px;height:23px}.art.photo b,.art.photo i{width:33px;height:29px}
+.art i{background:var(--tone);opacity:.32;transform:rotate(-11deg) translate(-4px,-1px)}.art .ico{width:23px;height:23px}
 footer{margin-top:42px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#778981}footer .ico{width:16px}
 .layout-switch{display:flex;padding:3px;background:#e9efea;border-radius:10px}
 .layout-switch button{padding:7px;color:var(--muted);border-radius:8px}.layout-switch [aria-pressed=true]{background:white;color:var(--brand);box-shadow:0 1px 4px #204b3514}
@@ -495,7 +496,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     <div class="quick-links">
       <button data-quick="file"><span class="art doc"><i></i><b data-icon="file"></b></span><span><strong>文件导入</strong><small>Word、PDF、Excel 等</small></span><span data-icon="right"></span></button>
       <button data-quick="paste"><span class="art text"><i></i><b data-icon="text"></b></span><span><strong>粘贴文本</strong><small>直接复制粘贴题目</small></span><span data-icon="right"></span></button>
-      <button data-quick="ocr"><span class="art photo"><i></i><b data-icon="image"></b></span><span><strong>图片识别</strong><small>从照片或截图提取文字</small></span><span data-icon="right"></span></button>
     </div>
     <footer data-icon="shield">题库和进度保存在本机浏览器，建议定期备份</footer>
   </main>
@@ -588,7 +588,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         <button class="tab active" data-tab="paste">粘贴文本</button>
         <button class="tab" data-tab="file">上传文件</button>
         <button class="tab" data-tab="wordpdf">Word / PDF</button>
-        <button class="tab" data-tab="ocr">图片识别</button>
         <button class="tab" data-tab="json">JSON / 示例</button>
       </div>
 
@@ -607,7 +606,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         <input type="file" class="file-input" id="file-input" multiple accept=".txt,.md,.json,.csv,.tsv,.xlsx,.xls,.docx,.pdf,.doc">
         <div id="file-names" style="margin-top:12px;font-size:13px;color:var(--muted)"></div>
         <button class="mini-btn" id="btn-folder" data-icon="folder">选择整个文件夹</button>
-        <p class="hint">支持批量导入。Word 正文解析无需联网；PDF、Excel 解析需联网加载组件。扫描件请转为图片识别。</p>
+        <p class="hint">支持批量导入。Word 正文解析无需联网；PDF、Excel 解析需联网加载组件。文档需包含可复制的文字，暂不支持照片和扫描件。</p>
         <input type="file" class="file-input" id="folder-input" webkitdirectory directory multiple>
       </div>
 
@@ -619,18 +618,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
         <button class="drop-zone" id="drop-zone-doc" data-icon="file">选择 Word 或 PDF 文档<small>支持 .doc、.docx 和文字版 .pdf</small></button>
         <input type="file" class="file-input" id="doc-input" accept=".doc,.docx,.pdf">
         <div id="doc-status" style="margin-top:12px;font-size:13px;color:var(--muted)"></div>
-      </div>
-
-      <!-- 图片识别 OCR -->
-      <div class="tab-pane hidden" data-pane="ocr">
-        <div class="hint">
-          首次使用需联网下载中文识别包。识别后请核对手写内容、公式和答案。
-        </div>
-        <button class="drop-zone" id="drop-zone-ocr" data-icon="image">选择图片，或拖放到这里<small>支持按顺序识别多张图片</small></button>
-        <input type="file" class="file-input" id="ocr-input" accept="image/*" multiple>
-        <div id="ocr-preview" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"></div>
-        <div id="ocr-status" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
-        <button class="mini-btn" id="btn-ocr-start" style="margin-top:12px">开始识别</button>
       </div>
 
       <!-- JSON / 示例 -->
@@ -842,6 +829,8 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
   const numberMarker = /^(?:第\s*)?(\d{1,5})\s*(?:[.．、)）]|题\s*[:：]?)\s*/;
   const answerMarker = /^(?:【\s*(?:正确答案|参考答案|答案要点|答案)\s*】|(?:正确答案|参考答案|答案要点|答案)\s*[:：])\s*(.*)$/;
   const analysisMarker = /^(?:【\s*(?:答案解析|解析|分析|说明)\s*】|(?:答案解析|解析|分析|说明|explanation)\s*[:：])\s*(.*)$/i;
+  const optionPattern = /(?:^|[ \t])(?:[|｜│┃][ \t]*)?[（(\[【]?[ \t]*([A-Ha-hＡ-Ｈａ-ｈ])(?:[ \t]*[.．、:：]|[)）\]】])[ \t]*/g;
+  const looseOptionPattern = /(?:^|[ \t])(?:[|｜│┃][ \t]*)?[（(\[【]?[ \t]*([A-HＡ-Ｈ])(?:[ \t]*[)）\]】][ \t]*|[ \t]+|(?=[\u3400-\u9fff])|$)/g;
   const textValue = value => value == null ? '' : String(value).trim();
   const letters = value => {
     const valueText = textValue(value).replace(/[Ａ-Ｈａ-ｈ]/g, character => String.fromCharCode(character.charCodeAt(0)-65248)).toUpperCase();
@@ -919,6 +908,44 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
     if(['single','multiple'].includes(question.type) && (question.options.length<2 || question.options.some(option=>!option))) warnings.push('选项缺失，请核对');
     return warnings;
   }
+  function optionMarkers(line,loose=false){
+    const matches = [...line.matchAll(optionPattern)];
+    return matches.length || !loose ? matches : [...line.matchAll(looseOptionPattern)];
+  }
+  function normalizeOcrText(input){
+    return textValue(input).replace(/[\u00a0\u3000]/g,' ')
+      .replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g,'$1')
+      .replace(/[（(][ \t]*[,，、”’“"'][ \t]*[）)]/g,'（　）')
+      .replace(/(\[P\d+\])】/gi,'$1')
+      .replace(/([《〈<〉>，])[ \t]+(?=[\u3400-\u9fff])/g,'$1')
+      .replace(/([\u3400-\u9fff])[ \t]+(?=[，。》〉>])/g,'$1');
+  }
+  function recoverChoice(saved){
+    if(saved?.type!=='short' || saved.options?.length || typeof saved.question!=='string') return null;
+    if(!saved.question.includes('\n') || !/[AＡ]/.test(saved.question)) return null;
+    const lines=normalizeOcrText(saved.question).split(/\r?\n/).map(textValue).filter(Boolean);
+    const start=lines.findIndex(line=>{
+      const first=optionMarkers(line,true)[0];
+      return first?.index===0 && first[1].normalize('NFKC')==='A';
+    });
+    if(start<1 || lines.length-start<4 || lines.length-start>8) return null;
+    const stem=lines.slice(0,start).join('\n');
+    if(/^(?:请)?(?:简答|简述|论述|阐述|说明|解释|分析|比较|证明|分别)/.test(stem)) return null;
+    const keys=letters(saved.answer);
+    if(textValue(saved.answer) && !keys.length) return null;
+    if(!keys.length && !/[（(]\s*[A-HＡ-Ｈ,，、\s]*[）)]|_{2,}|单选|多选|选择题|下列.{0,20}(?:正确|错误|哪一|哪些)/.test(stem)) return null;
+    const parsed=parseText(lines.join('\n'));
+    const choice=parsed[0];
+    if(parsed.length!==1 || !['single','multiple'].includes(choice.type) || choice.analysis ||
+       choice.options.length!==lines.length-start || choice.options.some(option=>!option || option.includes('\n'))) return null;
+    if(keys.length){
+      if(choice.answer.length && letters(choice.answer).join('')!==keys.join('')) return null;
+      choice.type=keys.length>1 ? 'multiple' : 'single';
+      choice.answer=keys.length>1 ? keys : keys[0];
+    }
+    if(choice.answer.length && !hasAnswer(choice)) return null;
+    return {...saved,type:choice.type,question:choice.question,options:choice.options,answer:choice.answer};
+  }
   function parseText(input){
     let text = textValue(input).replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'').replace(/\u3000/g,' ');
     const answerKeys = new Map();
@@ -947,7 +974,7 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
         if(numberMarker.test(nextLine) || sectionMarker.test(nextLine) || typeMarker.test(nextLine) || plainTypeMarker.test(nextLine)) return false;
         if(answerMarker.test(nextLine)) return true;
         if(analysisMarker.test(nextLine)) return false;
-        for(const option of nextLine.matchAll(/(?:^|\s)[（(]?([A-Ha-hＡ-Ｈ])(?:\s*[.．、:：]|[)）])\s*/g)) optionKeys.add(option[1].normalize('NFKC').toUpperCase());
+        for(const option of optionMarkers(nextLine,true)) optionKeys.add(option[1].normalize('NFKC').toUpperCase());
         if(optionKeys.has('A') && optionKeys.has('B')) return true;
       }
       return false;
@@ -975,6 +1002,17 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
     for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
       let line = lines[lineIndex].trim();
       if(!line || /^[-=]{3,}$/.test(line)) continue;
+      if(part==='options' && current?.options.length && !['short','essay'].includes(current.type)){
+        const expectedKey = String.fromCharCode(65+current.options.length);
+        const aliases = {B:'8',C:'5Ss',D:'0Oo',G:'6'};
+        const typo = line.match(/^[（(\[【]?[ \t]*([580OoSs6])(?:[ \t]*[.．、:：)）\]】"'“”‘’]+[ \t]*|[ \t]+|(?=[\u3400-\u9fff]))(.+)$/);
+        if(typo && aliases[expectedKey]?.includes(typo[1])){
+          let nextIndex=lineIndex+1;
+          while(nextIndex<lines.length && !lines[nextIndex].trim()) nextIndex++;
+          const nextOption=optionMarkers((lines[nextIndex] || '').trim(),true)[0];
+          if(nextOption?.index===0 && nextOption[1].normalize('NFKC').toUpperCase().charCodeAt(0)===expectedKey.charCodeAt(0)+1) line=expectedKey+'. '+typo[2];
+        }
+      }
       const section = line.match(sectionMarker);
       if(section){ finish(true); sectionType=typeOf(section[1]); continue; }
       const number = line.match(numberMarker);
@@ -1006,11 +1044,11 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
         current[part]+=(current[part]?'\n':'')+line;
         continue;
       }
-      const optionRegex = /(?:^|\s)[（(]?([A-Ha-hＡ-Ｈ])(?:\s*[.．、:：]|[)）])\s*/g;
-      const optionMatches = [...line.matchAll(optionRegex)].filter(match=>!((number || marker || plainType) && match.index===0 && /^[（(]/.test(match[0])));
+      const optionMatches = optionMarkers(line).filter(match=>!((number || marker || plainType) && match.index===0 && /^[（(]/.test(match[0])));
       if(!optionMatches.length && current.question){
-        const bareOption=line.match(/^([A-HＡ-Ｈ])(?=[\u3400-\u9fff])/);
-        if(bareOption && bareOption[1].normalize('NFKC').charCodeAt(0)-65===current.options.length) optionMatches.push(bareOption);
+        const looseMatches=[...line.matchAll(looseOptionPattern)];
+        const keys=looseMatches.map(match=>match[1].normalize('NFKC').charCodeAt(0)-65);
+        if(looseMatches[0]?.index===0 && (keys[0]===current.options.length || (current.options.length && keys[0]>current.options.length)) && keys.every((key,index)=>!index || key>keys[index-1])) optionMatches.push(...looseMatches);
       }
       if(optionMatches.length){
         const stem = line.slice(0,optionMatches[0].index).trim();
@@ -1018,7 +1056,11 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
         optionMatches.forEach((match,index)=>{
           const key=match[1].normalize('NFKC').toUpperCase().charCodeAt(0)-65;
           while(current.options.length<=key) current.options.push('');
-          current.options[key]=line.slice(match.index+match[0].length,optionMatches[index+1]?.index ?? line.length).trim();
+          let optionText=line.slice(match.index+match[0].length,optionMatches[index+1]?.index ?? line.length).trim();
+          if(/^[ \t]*[（(\[【]/.test(match[0]) && !/[)）\]】]/.test(match[0]) && !/[（(\[【]/.test(optionText)) optionText=optionText.replace(/[)）\]】]$/,'').trim();
+          if(/^[ \t]*[|｜│┃]/.test(match[0])) optionText=optionText.replace(/[|｜│┃]$/,'').trim();
+          if((optionText.match(/["“”‘’]/g) || []).length===1) optionText=optionText.replace(/^["“”‘’][ \t]*(?=[\u3400-\u9fff])/,'');
+          current.options[key]=optionText;
         });
         part='options';
       }else if(part==='options' && current.options.length){
@@ -1073,7 +1115,7 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
     if(data?.format==='brush-backup' || Array.isArray(data?.libs)) throw new Error('这是完整备份，请在主页使用「恢复备份」');
     if(data && !Array.isArray(data) && Array.isArray(data.questions)) data=data.questions;
     if(!Array.isArray(data)) data=[data];
-    return data.map(normalize).filter(Boolean);
+    return data.map(normalize).filter(Boolean).map(question=>recoverChoice(question) || question);
   }
   function parse(input,filename=''){
     const text=textValue(input);
@@ -1087,7 +1129,7 @@ return i=this.parent.children.indexOf(this),removed=this.parent.children.splice(
     const clean=value=>textValue(value).replace(/\s+/g,'').normalize('NFC');
     return JSON.stringify([question.type,clean(question.question),question.options.map(clean),Array.isArray(question.answer) ? question.answer.map(clean) : clean(question.answer)]);
   }
-  const api={parse,parseText,parseJSON,csvRows,fromRows,normalize,hasAnswer,issues,fingerprint,typeOf,judgeOf};
+  const api={parse,parseText,parseJSON,csvRows,fromRows,normalize,normalizeOcrText,recoverChoice,hasAnswer,issues,fingerprint,typeOf,judgeOf};
   root.QuizParser=api;
   if(typeof module!=='undefined' && module.exports) module.exports=api;
 })(typeof globalThis!=='undefined' ? globalThis : window);
@@ -1140,7 +1182,7 @@ const paths = {
   plus:'M12 4v16M4 12h16',play:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4z',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
   file:'M6 2h8l5 5v13q0 2-2 2H6q-2 0-2-2V4q0-2 2-2Zm7 1v5h5M8 12h7m-7 4h5',
-  text:'M4 7V4h16v3M12 5v15m-4 0h8',image:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 5-6 4 4M8 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+  text:'M4 7V4h16v3M12 5v15m-4 0h8',
   shield:'M12 2Q7 5 4 5v7q0 6 8 10 8-4 8-10V5q-3 0-8-3ZM8 12l3 3 5-6',
   shuffle:'M3 6h2q3 0 7 6t7 6h2m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-6q2-3 4-3h2m-3-3 3 3-3 3',
   folder:'M4 5h5l2 2h9q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z',
@@ -1209,19 +1251,29 @@ function isGraded(question,record){
 }
 function isWrong(question,record){
   if(!record || record.known) return false;
+  if(record.manualWrong && record.correct==null) return true;
   return isSubjective(question) ? record.manualWrong===true || (record.manualWrong==null && record.done && record.correct===false) : record.done && record.correct===false;
 }
 function answerStatus(question,record){
   if(!record?.done) return '';
   return isGraded(question,record) ? record.correct ? 'ok' : 'bad' : 'done';
 }
-function normalizeSubjectiveRecords(lib){
-  (lib.bank || []).forEach(question=>{
+function normalizeSavedQuestions(lib){
+  let repaired=0;
+  (lib.bank || []).forEach((question,index)=>{
+    if(!isSubjective(question)) return;
     const record=lib.answers?.[question.id];
-    if(!isSubjective(question) || !record) return;
-    if(typeof record.manualWrong!=='boolean') record.manualWrong=record.correct===false;
-    record.correct=null;
+    if(record){
+      if(typeof record.manualWrong!=='boolean') record.manualWrong=record.correct===false;
+      record.correct=null;
+    }
+    const choice=QuizParser.recoverChoice(question);
+    if(!choice) return;
+    lib.bank[index]=choice;
+    repaired++;
+    if(record) Object.assign(record,{picked:[],done:false,skipped:false});
   });
+  return repaired;
 }
 function libStats(lib){
   const b = lib.bank||[];
@@ -1375,10 +1427,11 @@ function questionHTML(q, rec){
     </div>
     <div class="qstem">${esc(q.question)}</div>
     ${q.source ? `<div class="question-source">来源：${esc(q.source)}</div>` : ''}
+    ${!isSubjective(q) && rec.text ? `<details class="hint"><summary>查看修正题型前的作答</summary><div class="ans-line">${esc(rec.text)}</div></details>` : ''}
     ${area}
     ${btn}
     ${rec.done?resultHTML(q,rec):''}
-    <div class="submit-row ${!isSubjective(q) && (rec.correct===false || rec.known) ? '' : 'hidden'}">
+    <div class="submit-row ${!isSubjective(q) && (isWrong(q,rec) || rec.known) ? '' : 'hidden'}">
       <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" id="chk-known" ${rec.known?'checked':''}> 标为已掌握，从错题复习中排除
       </label>
@@ -1681,7 +1734,7 @@ function closeModal(id){
 }
 function setImportBusy(busy){
   importBusy=busy;
-  ['#btn-import-more','#btn-import-done','#btn-preview-import','#btn-ocr-start'].forEach(selector=>$(selector).disabled=busy);
+  ['#btn-import-more','#btn-import-done','#btn-preview-import'].forEach(selector=>$(selector).disabled=busy);
 }
 function switchTab(name){
   $$('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
@@ -1695,8 +1748,6 @@ function openImport(){
   $('#import-preview').innerHTML='';
   if($('#file-input')) $('#file-input').value='';
   if($('#folder-input')) $('#folder-input').value='';
-  if($('#ocr-input')){ $('#ocr-input').value=''; }
-  ocrFiles = []; if($('#ocr-preview')) renderOcrPreview(); if($('#ocr-status')) $('#ocr-status').textContent='';
   $('#session-count').textContent='0'; $('#session-total').textContent=bank.length;
   $('#import-session').classList.add('hidden');
   const rep=$('#chk-replace'); rep.disabled=false; rep.checked=false;
@@ -1749,85 +1800,11 @@ async function parseExcel(file){
     return QuizParser.fromRows(rows).map(question=>({...question,source:file.name+' / '+name}));
   });
 }
-/* ---------- 图片识别 OCR（Tesseract.js，联网中文识别） ---------- */
-let ocrFiles = [];
-async function ensureTesseract(){
-  if(!window.Tesseract){
-    await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-  }
-  if(!window.Tesseract) throw new Error('识别引擎未能加载');
-}
-function renderOcrPreview(){
-  const box = $('#ocr-preview');
-  box.querySelectorAll('img').forEach(img=>{ if(img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); });
-  box.innerHTML = '';
-  ocrFiles.forEach((f,i)=>{
-    const wrap = document.createElement('div');
-    wrap.style.cssText='position:relative';
-    const img = document.createElement('img');
-    try{ img.src = URL.createObjectURL(f); }catch(e){ img.alt='图片'; img.style.background='#eef2fb'; }
-    img.style.cssText='width:88px;height:88px;object-fit:cover;border:1px solid var(--line);border-radius:8px';
-    const rm = document.createElement('button');
-    rm.textContent='×';
-    rm.style.cssText='position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:#e11d48;color:#fff;font-size:13px;line-height:20px;cursor:pointer';
-    rm.onclick = ()=>{ ocrFiles.splice(i,1); renderOcrPreview(); };
-    wrap.appendChild(img); wrap.appendChild(rm); box.appendChild(wrap);
-  });
-}
-function pickOcrFiles(files){
-  const imgs = Array.from(files||[]).filter(f=>/^image\//.test(f.type));
-  if(!imgs.length){ toast('请选择图片文件'); return; }
-  ocrFiles = ocrFiles.concat(imgs);
-  renderOcrPreview();
-  $('#ocr-status').textContent = '已选择 '+ocrFiles.length+' 张图片，点「开始识别」处理。';
-}
-async function runOCR(){
-  if(importBusy) return;
-  if(!ocrFiles.length){ toast('请先选择图片'); return; }
-  const st = $('#ocr-status');
-  setImportBusy(true);
-  let worker=null;
-  let imageIndex=0;
-  const selectedFiles=ocrFiles.slice();
-  st.textContent = '正在加载中文识别引擎（首次需下载语言包，约几十 MB，请耐心等待）…';
-  try{
-    await ensureTesseract();
-    worker = await Tesseract.createWorker('chi_sim+eng', 1, {
-      logger: m=>{
-        if(m.status==='recognizing text'){
-          st.textContent = '正在识别第 '+(imageIndex+1)+' / '+selectedFiles.length+' 张… '+Math.round(m.progress*100)+'%';
-        }else if(m.status && /loading|initializing/i.test(m.status)){
-          st.textContent = '正在准备识别引擎：'+m.status+' …';
-        }
-      }
-    });
-    let allText = '';
-    for(imageIndex=0;imageIndex<selectedFiles.length;imageIndex++){
-      st.textContent = '正在识别第 '+(imageIndex+1)+'/'+selectedFiles.length+' 张图片…';
-      const { data } = await worker.recognize(selectedFiles[imageIndex]);
-      const t = (data && data.text || '').trim();
-      if(t) allText += (allText?'\n\n':'') + t;
-    }
-    if(!allText){ st.textContent='没识别出文字，请换更清晰的图片，或用手机扫描 App 自带的「提取文字」后粘贴。'; toast('未识别到文字'); return; }
-    $('#paste-area').value = ($('#paste-area').value.trim() ? $('#paste-area').value+'\n\n' : '') + allText;
-    switchTab('paste');
-    st.textContent = '已识别 '+ocrFiles.length+' 张图片，文字已填入「粘贴文本」，请核对排版后导入。';
-    toast('识别完成，请核对文字后导入');
-    ocrFiles = []; renderOcrPreview();
-  }catch(e){
-    st.textContent = '识别失败（'+(e&&e.message||'未知错误')+'）。请检查网络，或用手机扫描 App 提取文字后粘贴。';
-    toast('识别失败，请检查网络');
-  }finally{
-    if(worker) await worker.terminate().catch(()=>{});
-    setImportBusy(false);
-  }
-}
-
 // 只负责提取文字，不碰界面——单个上传和批量导入共用，避免批量时互相覆盖
 async function extractDocText(file){
   const word=/\.docx?$/i.test(file.name || '');
   const text=word ? await parseWord(file) : await parsePdf(file);
-  if(!text?.trim()) throw new Error(word ? '没有提取到正文，图片型 Word 请使用图片识别，或复制文档文字后粘贴' : '没有提取到文字，扫描版 PDF 请转为图片识别');
+  if(!text?.trim()) throw new Error(word ? '没有提取到正文，请使用含可复制文字的 Word 文档，或复制文档文字后粘贴' : '没有提取到文字，请使用可复制文字的 PDF，暂不支持扫描版 PDF');
   return text;
 }
 async function handleDoc(file){
@@ -1974,8 +1951,7 @@ function doImport(finish){
   $('#import-session').classList.remove('hidden');
   $('#paste-area').value=''; $('#json-area').value='';
   fileTexts=[]; $('#file-names').textContent='';
-  ['#file-input','#folder-input','#ocr-input'].forEach(selector=>$(selector).value='');
-  ocrFiles=[]; renderOcrPreview();
+  ['#file-input','#folder-input'].forEach(selector=>$(selector).value='');
   $('#import-preview').classList.add('hidden');
   if(finish) finishImport();
   else toast('已导入 '+result.questions.length+' 道，跳过重复 '+result.duplicates+' 道，可继续选择文件');
@@ -2084,10 +2060,10 @@ async function restoreLibraries(file){
         updatedAt:Date.now()
       };
     });
-    restored.forEach(normalizeSubjectiveRecords);
+    const repaired=restored.reduce((count,lib)=>count+normalizeSavedQuestions(lib),0);
     syncActiveLib(); libraries.push(...restored);
     if(!activeId) activateLib(restored[0].id);
-    save(); showHome(); toast('已恢复 '+restored.length+' 个题库，原有题库保留');
+    save(); showHome(); toast('已恢复 '+restored.length+' 个题库，'+(repaired ? '已修正 '+repaired+' 道选择题' : '原有题库保留'));
   }catch(error){ toast('恢复失败：'+error.message); }
 }
 
@@ -2234,7 +2210,7 @@ function showReview(mode){
 }
 function showHelp(){
   $('#info-title').textContent='使用帮助与格式说明';
-  $('#info-body').innerHTML=`<h4>导入题库</h4><p>新建题库后可粘贴文本，或上传 Word（.doc / .docx）、PDF 和表格。Word 正文解析无需联网，照片与扫描件可用图片识别。导入前请预览题目和答案。</p>
+  $('#info-body').innerHTML=`<h4>导入题库</h4><p>新建题库后可粘贴文本，或上传 Word（.doc / .docx）、PDF 和表格。Word 正文解析无需联网，文档需包含可复制的文字。导入前请预览题目和答案。</p>
   <pre>[多选] 下列哪些属于编程语言？\nA. Python\nB. Java\nC. Photoshop\n答案：AB\n解析：前两项是编程语言。</pre>
   <p>表格首行可用：题型、题干、选项A～H、答案、解析。多空答案用 | 分隔。</p>
   <h4>练习与复习</h4><p>单选和判断题点选后立即判分，多选和填空题点提交。客观题答错后自动进入错题本。简答题和大题只展示参考答案，不判断对错、不计入正确率；可点击「加入错题本」手动收录，直接下一题不会自动加入。点击「重做本题」可再次练习。</p>
@@ -2324,15 +2300,6 @@ function bindEvents(){
     $('#btn-folder').onclick = ()=>folderInput.click();
     folderInput.onchange = ()=>handleFiles(folderInput.files);
   }
-  const oi=$('#ocr-input'), odz=$('#drop-zone-ocr');
-  if(oi){
-    odz.onclick = ()=>oi.click();
-    oi.onchange = ()=>pickOcrFiles(oi.files);
-    ['dragover','dragenter'].forEach(ev=>odz.addEventListener(ev,e=>{e.preventDefault();odz.style.borderColor='var(--brand)';}));
-    ['dragleave','drop'].forEach(ev=>odz.addEventListener(ev,e=>{e.preventDefault();odz.style.borderColor='';}));
-    odz.addEventListener('drop', e=>pickOcrFiles(e.dataTransfer.files));
-    $('#btn-ocr-start').onclick = runOCR;
-  }
   ['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor='var(--brand)';}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor='';}));
   dz.addEventListener('drop', e=>handleFiles(e.dataTransfer.files));
@@ -2405,7 +2372,7 @@ function init(){
   }
   // 直接把目标题库载入工作区。此处不能调用 activateLib——那会先用空工作区
   // 覆盖刚读出的存档。activateLib 只用于「在有效工作区状态下切换题库」。
-  libraries.forEach(normalizeSubjectiveRecords);
+  const repaired=libraries.reduce((count,lib)=>count+normalizeSavedQuestions(lib),0);
   const target = libraries.find(l=>l.id===activeId) || libraries[0];
   if(target){
     activeId = target.id;
@@ -2417,6 +2384,7 @@ function init(){
   }
   bindEvents();
   showHome();   // 启动进入主页，用户选择题库后再刷题
+  if(repaired) toast('已从旧题干中拆出选项，修正了 '+repaired+' 道选择题');
 }
 init();
 

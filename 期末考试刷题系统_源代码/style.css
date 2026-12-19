@@ -52,8 +52,9 @@ h1 span{position:relative;isolation:isolate}h1 span:before{content:'';position:a
 #hero-demo{font-size:15px;color:var(--brand);font-weight:650}#hero-demo:hover{color:#0a4333}
 .dashboard,.lib-card,.quick-links button,.qcard,aside,.tlist,.empty-state{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .dashboard,.quick-links,.lib-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 .dashboard{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:26px 0;margin-top:22px}
-.tone-0,.text{--tone:#208764;--soft:#e2f6ea}.tone-1,.doc{--tone:#4179cb;--soft:#e9f1ff}.tone-2,.photo{--tone:#e08b21;--soft:#fff2db}.tone-3{--tone:#d26453;--soft:#ffebe6}
+.tone-0,.text{--tone:#208764;--soft:#e2f6ea}.tone-1,.doc{--tone:#4179cb;--soft:#e9f1ff}.tone-2{--tone:#e08b21;--soft:#fff2db}.tone-3{--tone:#d26453;--soft:#ffebe6}
 .dashboard-card{display:flex;align-items:center;gap:18px;padding-left:clamp(22px,3.7vw,58px);position:relative}
 .dashboard-card+.dashboard-card:before{content:'';position:absolute;left:0;top:10%;height:80%;border-left:1px solid var(--line)}
 .dashboard-card i,.cover{width:52px;height:52px;border-radius:16px;background:var(--soft);color:var(--tone);display:grid;place-items:center;flex:none}
@@ -71,7 +72,7 @@ h2{font-size:22px;letter-spacing:.3px}.home-head h2{margin-right:auto;display:fl
 .quick-links button>span:last-child{margin-left:auto;color:#879d91}
 .art{display:grid;place-items:center;width:58px;height:58px;border-radius:17px;background:var(--soft);flex:none}
 .art b,.art i{grid-area:1/1;border-radius:6px;width:29px;height:33px;transform:rotate(7deg) translate(2px,1px);display:grid;place-items:center;color:white;background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 70%,white),var(--tone));box-shadow:0 2px 5px #31563f14}
-.art i{background:var(--tone);opacity:.32;transform:rotate(-11deg) translate(-4px,-1px)}.art .ico{width:23px;height:23px}.art.photo b,.art.photo i{width:33px;height:29px}
+.art i{background:var(--tone);opacity:.32;transform:rotate(-11deg) translate(-4px,-1px)}.art .ico{width:23px;height:23px}
 footer{margin-top:42px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#778981}footer .ico{width:16px}
 .layout-switch{display:flex;padding:3px;background:#e9efea;border-radius:10px}
 .layout-switch button{padding:7px;color:var(--muted);border-radius:8px}.layout-switch [aria-pressed=true]{background:white;color:var(--brand);box-shadow:0 1px 4px #204b3514}

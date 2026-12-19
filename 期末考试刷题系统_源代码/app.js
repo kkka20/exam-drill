@@ -44,7 +44,7 @@ const paths = {
   plus:'M12 4v16M4 12h16',play:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M10 8l6 4-6 4z',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
   file:'M6 2h8l5 5v13q0 2-2 2H6q-2 0-2-2V4q0-2 2-2Zm7 1v5h5M8 12h7m-7 4h5',
-  text:'M4 7V4h16v3M12 5v15m-4 0h8',image:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM3 17l5-5 4 4 5-6 4 4M8 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
+  text:'M4 7V4h16v3M12 5v15m-4 0h8',
   shield:'M12 2Q7 5 4 5v7q0 6 8 10 8-4 8-10V5q-3 0-8-3ZM8 12l3 3 5-6',
   shuffle:'M3 6h2q3 0 7 6t7 6h2m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-6q2-3 4-3h2m-3-3 3 3-3 3',
   folder:'M4 5h5l2 2h9q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V7q0-2 2-2Z',
@@ -113,19 +113,29 @@ function isGraded(question,record){
 }
 function isWrong(question,record){
   if(!record || record.known) return false;
+  if(record.manualWrong && record.correct==null) return true;
   return isSubjective(question) ? record.manualWrong===true || (record.manualWrong==null && record.done && record.correct===false) : record.done && record.correct===false;
 }
 function answerStatus(question,record){
   if(!record?.done) return '';
   return isGraded(question,record) ? record.correct ? 'ok' : 'bad' : 'done';
 }
-function normalizeSubjectiveRecords(lib){
-  (lib.bank || []).forEach(question=>{
+function normalizeSavedQuestions(lib){
+  let repaired=0;
+  (lib.bank || []).forEach((question,index)=>{
+    if(!isSubjective(question)) return;
     const record=lib.answers?.[question.id];
-    if(!isSubjective(question) || !record) return;
-    if(typeof record.manualWrong!=='boolean') record.manualWrong=record.correct===false;
-    record.correct=null;
+    if(record){
+      if(typeof record.manualWrong!=='boolean') record.manualWrong=record.correct===false;
+      record.correct=null;
+    }
+    const choice=QuizParser.recoverChoice(question);
+    if(!choice) return;
+    lib.bank[index]=choice;
+    repaired++;
+    if(record) Object.assign(record,{picked:[],done:false,skipped:false});
   });
+  return repaired;
 }
 function libStats(lib){
   const b = lib.bank||[];
@@ -279,10 +289,11 @@ function questionHTML(q, rec){
     </div>
     <div class="qstem">${esc(q.question)}</div>
     ${q.source ? `<div class="question-source">来源：${esc(q.source)}</div>` : ''}
+    ${!isSubjective(q) && rec.text ? `<details class="hint"><summary>查看修正题型前的作答</summary><div class="ans-line">${esc(rec.text)}</div></details>` : ''}
     ${area}
     ${btn}
     ${rec.done?resultHTML(q,rec):''}
-    <div class="submit-row ${!isSubjective(q) && (rec.correct===false || rec.known) ? '' : 'hidden'}">
+    <div class="submit-row ${!isSubjective(q) && (isWrong(q,rec) || rec.known) ? '' : 'hidden'}">
       <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
         <input type="checkbox" id="chk-known" ${rec.known?'checked':''}> 标为已掌握，从错题复习中排除
       </label>
@@ -585,7 +596,7 @@ function closeModal(id){
 }
 function setImportBusy(busy){
   importBusy=busy;
-  ['#btn-import-more','#btn-import-done','#btn-preview-import','#btn-ocr-start'].forEach(selector=>$(selector).disabled=busy);
+  ['#btn-import-more','#btn-import-done','#btn-preview-import'].forEach(selector=>$(selector).disabled=busy);
 }
 function switchTab(name){
   $$('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
@@ -599,8 +610,6 @@ function openImport(){
   $('#import-preview').innerHTML='';
   if($('#file-input')) $('#file-input').value='';
   if($('#folder-input')) $('#folder-input').value='';
-  if($('#ocr-input')){ $('#ocr-input').value=''; }
-  ocrFiles = []; if($('#ocr-preview')) renderOcrPreview(); if($('#ocr-status')) $('#ocr-status').textContent='';
   $('#session-count').textContent='0'; $('#session-total').textContent=bank.length;
   $('#import-session').classList.add('hidden');
   const rep=$('#chk-replace'); rep.disabled=false; rep.checked=false;
@@ -653,85 +662,11 @@ async function parseExcel(file){
     return QuizParser.fromRows(rows).map(question=>({...question,source:file.name+' / '+name}));
   });
 }
-/* ---------- 图片识别 OCR（Tesseract.js，联网中文识别） ---------- */
-let ocrFiles = [];
-async function ensureTesseract(){
-  if(!window.Tesseract){
-    await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-  }
-  if(!window.Tesseract) throw new Error('识别引擎未能加载');
-}
-function renderOcrPreview(){
-  const box = $('#ocr-preview');
-  box.querySelectorAll('img').forEach(img=>{ if(img.src.startsWith('blob:')) URL.revokeObjectURL(img.src); });
-  box.innerHTML = '';
-  ocrFiles.forEach((f,i)=>{
-    const wrap = document.createElement('div');
-    wrap.style.cssText='position:relative';
-    const img = document.createElement('img');
-    try{ img.src = URL.createObjectURL(f); }catch(e){ img.alt='图片'; img.style.background='#eef2fb'; }
-    img.style.cssText='width:88px;height:88px;object-fit:cover;border:1px solid var(--line);border-radius:8px';
-    const rm = document.createElement('button');
-    rm.textContent='×';
-    rm.style.cssText='position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:#e11d48;color:#fff;font-size:13px;line-height:20px;cursor:pointer';
-    rm.onclick = ()=>{ ocrFiles.splice(i,1); renderOcrPreview(); };
-    wrap.appendChild(img); wrap.appendChild(rm); box.appendChild(wrap);
-  });
-}
-function pickOcrFiles(files){
-  const imgs = Array.from(files||[]).filter(f=>/^image\//.test(f.type));
-  if(!imgs.length){ toast('请选择图片文件'); return; }
-  ocrFiles = ocrFiles.concat(imgs);
-  renderOcrPreview();
-  $('#ocr-status').textContent = '已选择 '+ocrFiles.length+' 张图片，点「开始识别」处理。';
-}
-async function runOCR(){
-  if(importBusy) return;
-  if(!ocrFiles.length){ toast('请先选择图片'); return; }
-  const st = $('#ocr-status');
-  setImportBusy(true);
-  let worker=null;
-  let imageIndex=0;
-  const selectedFiles=ocrFiles.slice();
-  st.textContent = '正在加载中文识别引擎（首次需下载语言包，约几十 MB，请耐心等待）…';
-  try{
-    await ensureTesseract();
-    worker = await Tesseract.createWorker('chi_sim+eng', 1, {
-      logger: m=>{
-        if(m.status==='recognizing text'){
-          st.textContent = '正在识别第 '+(imageIndex+1)+' / '+selectedFiles.length+' 张… '+Math.round(m.progress*100)+'%';
-        }else if(m.status && /loading|initializing/i.test(m.status)){
-          st.textContent = '正在准备识别引擎：'+m.status+' …';
-        }
-      }
-    });
-    let allText = '';
-    for(imageIndex=0;imageIndex<selectedFiles.length;imageIndex++){
-      st.textContent = '正在识别第 '+(imageIndex+1)+'/'+selectedFiles.length+' 张图片…';
-      const { data } = await worker.recognize(selectedFiles[imageIndex]);
-      const t = (data && data.text || '').trim();
-      if(t) allText += (allText?'\n\n':'') + t;
-    }
-    if(!allText){ st.textContent='没识别出文字，请换更清晰的图片，或用手机扫描 App 自带的「提取文字」后粘贴。'; toast('未识别到文字'); return; }
-    $('#paste-area').value = ($('#paste-area').value.trim() ? $('#paste-area').value+'\n\n' : '') + allText;
-    switchTab('paste');
-    st.textContent = '已识别 '+ocrFiles.length+' 张图片，文字已填入「粘贴文本」，请核对排版后导入。';
-    toast('识别完成，请核对文字后导入');
-    ocrFiles = []; renderOcrPreview();
-  }catch(e){
-    st.textContent = '识别失败（'+(e&&e.message||'未知错误')+'）。请检查网络，或用手机扫描 App 提取文字后粘贴。';
-    toast('识别失败，请检查网络');
-  }finally{
-    if(worker) await worker.terminate().catch(()=>{});
-    setImportBusy(false);
-  }
-}
-
 // 只负责提取文字，不碰界面——单个上传和批量导入共用，避免批量时互相覆盖
 async function extractDocText(file){
   const word=/\.docx?$/i.test(file.name || '');
   const text=word ? await parseWord(file) : await parsePdf(file);
-  if(!text?.trim()) throw new Error(word ? '没有提取到正文，图片型 Word 请使用图片识别，或复制文档文字后粘贴' : '没有提取到文字，扫描版 PDF 请转为图片识别');
+  if(!text?.trim()) throw new Error(word ? '没有提取到正文，请使用含可复制文字的 Word 文档，或复制文档文字后粘贴' : '没有提取到文字，请使用可复制文字的 PDF，暂不支持扫描版 PDF');
   return text;
 }
 async function handleDoc(file){
@@ -878,8 +813,7 @@ function doImport(finish){
   $('#import-session').classList.remove('hidden');
   $('#paste-area').value=''; $('#json-area').value='';
   fileTexts=[]; $('#file-names').textContent='';
-  ['#file-input','#folder-input','#ocr-input'].forEach(selector=>$(selector).value='');
-  ocrFiles=[]; renderOcrPreview();
+  ['#file-input','#folder-input'].forEach(selector=>$(selector).value='');
   $('#import-preview').classList.add('hidden');
   if(finish) finishImport();
   else toast('已导入 '+result.questions.length+' 道，跳过重复 '+result.duplicates+' 道，可继续选择文件');
@@ -988,10 +922,10 @@ async function restoreLibraries(file){
         updatedAt:Date.now()
       };
     });
-    restored.forEach(normalizeSubjectiveRecords);
+    const repaired=restored.reduce((count,lib)=>count+normalizeSavedQuestions(lib),0);
     syncActiveLib(); libraries.push(...restored);
     if(!activeId) activateLib(restored[0].id);
-    save(); showHome(); toast('已恢复 '+restored.length+' 个题库，原有题库保留');
+    save(); showHome(); toast('已恢复 '+restored.length+' 个题库，'+(repaired ? '已修正 '+repaired+' 道选择题' : '原有题库保留'));
   }catch(error){ toast('恢复失败：'+error.message); }
 }
 
@@ -1138,7 +1072,7 @@ function showReview(mode){
 }
 function showHelp(){
   $('#info-title').textContent='使用帮助与格式说明';
-  $('#info-body').innerHTML=`<h4>导入题库</h4><p>新建题库后可粘贴文本，或上传 Word（.doc / .docx）、PDF 和表格。Word 正文解析无需联网，照片与扫描件可用图片识别。导入前请预览题目和答案。</p>
+  $('#info-body').innerHTML=`<h4>导入题库</h4><p>新建题库后可粘贴文本，或上传 Word（.doc / .docx）、PDF 和表格。Word 正文解析无需联网，文档需包含可复制的文字。导入前请预览题目和答案。</p>
   <pre>[多选] 下列哪些属于编程语言？\nA. Python\nB. Java\nC. Photoshop\n答案：AB\n解析：前两项是编程语言。</pre>
   <p>表格首行可用：题型、题干、选项A～H、答案、解析。多空答案用 | 分隔。</p>
   <h4>练习与复习</h4><p>单选和判断题点选后立即判分，多选和填空题点提交。客观题答错后自动进入错题本。简答题和大题只展示参考答案，不判断对错、不计入正确率；可点击「加入错题本」手动收录，直接下一题不会自动加入。点击「重做本题」可再次练习。</p>
@@ -1228,15 +1162,6 @@ function bindEvents(){
     $('#btn-folder').onclick = ()=>folderInput.click();
     folderInput.onchange = ()=>handleFiles(folderInput.files);
   }
-  const oi=$('#ocr-input'), odz=$('#drop-zone-ocr');
-  if(oi){
-    odz.onclick = ()=>oi.click();
-    oi.onchange = ()=>pickOcrFiles(oi.files);
-    ['dragover','dragenter'].forEach(ev=>odz.addEventListener(ev,e=>{e.preventDefault();odz.style.borderColor='var(--brand)';}));
-    ['dragleave','drop'].forEach(ev=>odz.addEventListener(ev,e=>{e.preventDefault();odz.style.borderColor='';}));
-    odz.addEventListener('drop', e=>pickOcrFiles(e.dataTransfer.files));
-    $('#btn-ocr-start').onclick = runOCR;
-  }
   ['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor='var(--brand)';}));
   ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor='';}));
   dz.addEventListener('drop', e=>handleFiles(e.dataTransfer.files));
@@ -1309,7 +1234,7 @@ function init(){
   }
   // 直接把目标题库载入工作区。此处不能调用 activateLib——那会先用空工作区
   // 覆盖刚读出的存档。activateLib 只用于「在有效工作区状态下切换题库」。
-  libraries.forEach(normalizeSubjectiveRecords);
+  const repaired=libraries.reduce((count,lib)=>count+normalizeSavedQuestions(lib),0);
   const target = libraries.find(l=>l.id===activeId) || libraries[0];
   if(target){
     activeId = target.id;
@@ -1321,5 +1246,6 @@ function init(){
   }
   bindEvents();
   showHome();   // 启动进入主页，用户选择题库后再刷题
+  if(repaired) toast('已从旧题干中拆出选项，修正了 '+repaired+' 道选择题');
 }
 init();

@@ -7,6 +7,8 @@
   const numberMarker = /^(?:第\s*)?(\d{1,5})\s*(?:[.．、)）]|题\s*[:：]?)\s*/;
   const answerMarker = /^(?:【\s*(?:正确答案|参考答案|答案要点|答案)\s*】|(?:正确答案|参考答案|答案要点|答案)\s*[:：])\s*(.*)$/;
   const analysisMarker = /^(?:【\s*(?:答案解析|解析|分析|说明)\s*】|(?:答案解析|解析|分析|说明|explanation)\s*[:：])\s*(.*)$/i;
+  const optionPattern = /(?:^|[ \t])(?:[|｜│┃][ \t]*)?[（(\[【]?[ \t]*([A-Ha-hＡ-Ｈａ-ｈ])(?:[ \t]*[.．、:：]|[)）\]】])[ \t]*/g;
+  const looseOptionPattern = /(?:^|[ \t])(?:[|｜│┃][ \t]*)?[（(\[【]?[ \t]*([A-HＡ-Ｈ])(?:[ \t]*[)）\]】][ \t]*|[ \t]+|(?=[\u3400-\u9fff])|$)/g;
   const textValue = value => value == null ? '' : String(value).trim();
   const letters = value => {
     const valueText = textValue(value).replace(/[Ａ-Ｈａ-ｈ]/g, character => String.fromCharCode(character.charCodeAt(0)-65248)).toUpperCase();
@@ -84,6 +86,44 @@
     if(['single','multiple'].includes(question.type) && (question.options.length<2 || question.options.some(option=>!option))) warnings.push('选项缺失，请核对');
     return warnings;
   }
+  function optionMarkers(line,loose=false){
+    const matches = [...line.matchAll(optionPattern)];
+    return matches.length || !loose ? matches : [...line.matchAll(looseOptionPattern)];
+  }
+  function normalizeOcrText(input){
+    return textValue(input).replace(/[\u00a0\u3000]/g,' ')
+      .replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g,'$1')
+      .replace(/[（(][ \t]*[,，、”’“"'][ \t]*[）)]/g,'（　）')
+      .replace(/(\[P\d+\])】/gi,'$1')
+      .replace(/([《〈<〉>，])[ \t]+(?=[\u3400-\u9fff])/g,'$1')
+      .replace(/([\u3400-\u9fff])[ \t]+(?=[，。》〉>])/g,'$1');
+  }
+  function recoverChoice(saved){
+    if(saved?.type!=='short' || saved.options?.length || typeof saved.question!=='string') return null;
+    if(!saved.question.includes('\n') || !/[AＡ]/.test(saved.question)) return null;
+    const lines=normalizeOcrText(saved.question).split(/\r?\n/).map(textValue).filter(Boolean);
+    const start=lines.findIndex(line=>{
+      const first=optionMarkers(line,true)[0];
+      return first?.index===0 && first[1].normalize('NFKC')==='A';
+    });
+    if(start<1 || lines.length-start<4 || lines.length-start>8) return null;
+    const stem=lines.slice(0,start).join('\n');
+    if(/^(?:请)?(?:简答|简述|论述|阐述|说明|解释|分析|比较|证明|分别)/.test(stem)) return null;
+    const keys=letters(saved.answer);
+    if(textValue(saved.answer) && !keys.length) return null;
+    if(!keys.length && !/[（(]\s*[A-HＡ-Ｈ,，、\s]*[）)]|_{2,}|单选|多选|选择题|下列.{0,20}(?:正确|错误|哪一|哪些)/.test(stem)) return null;
+    const parsed=parseText(lines.join('\n'));
+    const choice=parsed[0];
+    if(parsed.length!==1 || !['single','multiple'].includes(choice.type) || choice.analysis ||
+       choice.options.length!==lines.length-start || choice.options.some(option=>!option || option.includes('\n'))) return null;
+    if(keys.length){
+      if(choice.answer.length && letters(choice.answer).join('')!==keys.join('')) return null;
+      choice.type=keys.length>1 ? 'multiple' : 'single';
+      choice.answer=keys.length>1 ? keys : keys[0];
+    }
+    if(choice.answer.length && !hasAnswer(choice)) return null;
+    return {...saved,type:choice.type,question:choice.question,options:choice.options,answer:choice.answer};
+  }
   function parseText(input){
     let text = textValue(input).replace(/\r\n?/g,'\n').replace(/\uFEFF/g,'').replace(/\u3000/g,' ');
     const answerKeys = new Map();
@@ -112,7 +152,7 @@
         if(numberMarker.test(nextLine) || sectionMarker.test(nextLine) || typeMarker.test(nextLine) || plainTypeMarker.test(nextLine)) return false;
         if(answerMarker.test(nextLine)) return true;
         if(analysisMarker.test(nextLine)) return false;
-        for(const option of nextLine.matchAll(/(?:^|\s)[（(]?([A-Ha-hＡ-Ｈ])(?:\s*[.．、:：]|[)）])\s*/g)) optionKeys.add(option[1].normalize('NFKC').toUpperCase());
+        for(const option of optionMarkers(nextLine,true)) optionKeys.add(option[1].normalize('NFKC').toUpperCase());
         if(optionKeys.has('A') && optionKeys.has('B')) return true;
       }
       return false;
@@ -140,6 +180,17 @@
     for(let lineIndex=0;lineIndex<lines.length;lineIndex++){
       let line = lines[lineIndex].trim();
       if(!line || /^[-=]{3,}$/.test(line)) continue;
+      if(part==='options' && current?.options.length && !['short','essay'].includes(current.type)){
+        const expectedKey = String.fromCharCode(65+current.options.length);
+        const aliases = {B:'8',C:'5Ss',D:'0Oo',G:'6'};
+        const typo = line.match(/^[（(\[【]?[ \t]*([580OoSs6])(?:[ \t]*[.．、:：)）\]】"'“”‘’]+[ \t]*|[ \t]+|(?=[\u3400-\u9fff]))(.+)$/);
+        if(typo && aliases[expectedKey]?.includes(typo[1])){
+          let nextIndex=lineIndex+1;
+          while(nextIndex<lines.length && !lines[nextIndex].trim()) nextIndex++;
+          const nextOption=optionMarkers((lines[nextIndex] || '').trim(),true)[0];
+          if(nextOption?.index===0 && nextOption[1].normalize('NFKC').toUpperCase().charCodeAt(0)===expectedKey.charCodeAt(0)+1) line=expectedKey+'. '+typo[2];
+        }
+      }
       const section = line.match(sectionMarker);
       if(section){ finish(true); sectionType=typeOf(section[1]); continue; }
       const number = line.match(numberMarker);
@@ -171,11 +222,11 @@
         current[part]+=(current[part]?'\n':'')+line;
         continue;
       }
-      const optionRegex = /(?:^|\s)[（(]?([A-Ha-hＡ-Ｈ])(?:\s*[.．、:：]|[)）])\s*/g;
-      const optionMatches = [...line.matchAll(optionRegex)].filter(match=>!((number || marker || plainType) && match.index===0 && /^[（(]/.test(match[0])));
+      const optionMatches = optionMarkers(line).filter(match=>!((number || marker || plainType) && match.index===0 && /^[（(]/.test(match[0])));
       if(!optionMatches.length && current.question){
-        const bareOption=line.match(/^([A-HＡ-Ｈ])(?=[\u3400-\u9fff])/);
-        if(bareOption && bareOption[1].normalize('NFKC').charCodeAt(0)-65===current.options.length) optionMatches.push(bareOption);
+        const looseMatches=[...line.matchAll(looseOptionPattern)];
+        const keys=looseMatches.map(match=>match[1].normalize('NFKC').charCodeAt(0)-65);
+        if(looseMatches[0]?.index===0 && (keys[0]===current.options.length || (current.options.length && keys[0]>current.options.length)) && keys.every((key,index)=>!index || key>keys[index-1])) optionMatches.push(...looseMatches);
       }
       if(optionMatches.length){
         const stem = line.slice(0,optionMatches[0].index).trim();
@@ -183,7 +234,11 @@
         optionMatches.forEach((match,index)=>{
           const key=match[1].normalize('NFKC').toUpperCase().charCodeAt(0)-65;
           while(current.options.length<=key) current.options.push('');
-          current.options[key]=line.slice(match.index+match[0].length,optionMatches[index+1]?.index ?? line.length).trim();
+          let optionText=line.slice(match.index+match[0].length,optionMatches[index+1]?.index ?? line.length).trim();
+          if(/^[ \t]*[（(\[【]/.test(match[0]) && !/[)）\]】]/.test(match[0]) && !/[（(\[【]/.test(optionText)) optionText=optionText.replace(/[)）\]】]$/,'').trim();
+          if(/^[ \t]*[|｜│┃]/.test(match[0])) optionText=optionText.replace(/[|｜│┃]$/,'').trim();
+          if((optionText.match(/["“”‘’]/g) || []).length===1) optionText=optionText.replace(/^["“”‘’][ \t]*(?=[\u3400-\u9fff])/,'');
+          current.options[key]=optionText;
         });
         part='options';
       }else if(part==='options' && current.options.length){
@@ -238,7 +293,7 @@
     if(data?.format==='brush-backup' || Array.isArray(data?.libs)) throw new Error('这是完整备份，请在主页使用「恢复备份」');
     if(data && !Array.isArray(data) && Array.isArray(data.questions)) data=data.questions;
     if(!Array.isArray(data)) data=[data];
-    return data.map(normalize).filter(Boolean);
+    return data.map(normalize).filter(Boolean).map(question=>recoverChoice(question) || question);
   }
   function parse(input,filename=''){
     const text=textValue(input);
@@ -252,7 +307,7 @@
     const clean=value=>textValue(value).replace(/\s+/g,'').normalize('NFC');
     return JSON.stringify([question.type,clean(question.question),question.options.map(clean),Array.isArray(question.answer) ? question.answer.map(clean) : clean(question.answer)]);
   }
-  const api={parse,parseText,parseJSON,csvRows,fromRows,normalize,hasAnswer,issues,fingerprint,typeOf,judgeOf};
+  const api={parse,parseText,parseJSON,csvRows,fromRows,normalize,normalizeOcrText,recoverChoice,hasAnswer,issues,fingerprint,typeOf,judgeOf};
   root.QuizParser=api;
   if(typeof module!=='undefined' && module.exports) module.exports=api;
 })(typeof globalThis!=='undefined' ? globalThis : window);
